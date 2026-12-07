@@ -1,4 +1,3 @@
-import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from http.cookies import SimpleCookie
 import json
@@ -39,27 +38,46 @@ class Application:
         self.sessions={};self.auth_lock=threading.Lock();self.failures={}
         self.started=time.time();self.tls_enabled=False;self.tls_source='none';self.tls_fingerprint=None
 
-    def login(self,token,ip):
+    def new_session(self):
+        now=time.time()
         with self.auth_lock:
-            now=time.time()
-            self.failures={k:v for k,v in self.failures.items() if v[1]>now-60}
-            count,ts=self.failures.get(ip,(0,now))
-            if count>=10:raise AuthError('rate_limited')
-            if not isinstance(token,str) or not hmac.compare_digest(token,self.store.admin_token):
-                self.failures[ip]=(count+1,ts);raise AuthError('unauthorized')
-            self.failures.pop(ip,None)
-            self.sessions={k:v for k,v in self.sessions.items() if v>now}
-            session=secrets.token_urlsafe(32);self.sessions[session]=now+8*3600
+            self.sessions={key:expiry for key,expiry in self.sessions.items() if expiry>now}
+            session=secrets.token_urlsafe(32)
+            self.sessions[session]=now+8*3600
             return session
 
+    def login(self,username,password,ip):
+        if not self.store.auth_enabled():
+            raise AuthError('auth_disabled')
+        with self.auth_lock:
+            now=time.time()
+            self.failures={key:value for key,value in self.failures.items() if value[1]>now-60}
+            if len(self.failures)>4096:
+                keep=sorted(self.failures.items(),key=lambda item:item[1][1])[-4096:]
+                self.failures=dict(keep)
+            count,started=self.failures.get(ip,(0,now))
+            if count>=10:
+                raise AuthError('rate_limited')
+            self.failures[ip]=(count+1,started)
+        if not self.store.verify_admin_password(username,password):
+            raise AuthError('unauthorized')
+        with self.auth_lock:
+            self.failures.pop(ip,None)
+        return self.new_session()
+
     def authorized(self,headers):
-        token=headers.get('Authorization','').removeprefix('Bearer ')
-        if token and hmac.compare_digest(token,self.store.admin_token):return True
+        if not self.store.auth_enabled():
+            return True
         cookies=SimpleCookie()
         try:cookies.load(headers.get('Cookie',''))
         except Exception:return False
         session=cookies.get('session')
-        with self.auth_lock:return bool(session and self.sessions.get(session.value,0)>time.time())
+        with self.auth_lock:
+            return bool(session and self.sessions.get(session.value,0)>time.time())
+
+    def revoke_sessions(self):
+        with self.auth_lock:
+            self.sessions.clear()
 
 class BoundedThreadingHTTPServer(ThreadingHTTPServer):
     daemon_threads=True
@@ -154,16 +172,52 @@ def handler(app):
             if path.startswith('/api/'):
                 origin=self.headers.get('Origin')
                 if origin and urlsplit(origin).netloc!=self.headers.get('Host'):raise AuthError('origin_rejected')
+                if path=='/api/auth-state' and self.command=='GET':
+                    state=app.store.auth_state()
+                    if state['configured'] and (not state['enabled'] or app.authorized(self.headers)):
+                        state['username']=app.store.auth_username()
+                    return self.send(200,state)
                 if path=='/api/login' and self.command=='POST':
-                    session=app.login(self.body().get('token'),self.client_address[0])
-                    secure='; Secure' if app.tls_enabled else ''
+                    data=self.body()
+                    session=app.login(data.get('username'),data.get('password'),self.client_address[0])
+                    secure='; Secure' if app.tls_enabled or os.getenv('COOKIE_SECURE','').lower() in {'1','true','yes'} else ''
                     return self.send(200,{'ok':True},headers={'Set-Cookie':'session='+session+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800'+secure})
                 if not app.authorized(self.headers):raise AuthError('unauthorized')
+                if path=='/api/auth' and self.command=='POST':
+                    data=self.body()
+                    enabled=data.get('enabled')
+                    if type(enabled) is not bool:raise ValueError('invalid_auth_enabled')
+                    previous=app.store.auth_enabled()
+                    username=data.get('username')
+                    password=data.get('password')
+                    credentials=bool(username) or bool(password)
+                    if credentials and (not username or not password):
+                        raise ValueError('auth_credentials_required')
+                    if enabled and credentials:
+                        if previous and not app.store.verify_admin_password(app.store.auth_username(),data.get('current_password')):
+                            raise ValueError('current_password_required')
+                        if data.get('password_confirm')!=password:
+                            raise ValueError('auth_password_mismatch')
+                    app.store.configure_auth(enabled,username if enabled and credentials else None,password if enabled and credentials else None)
+                    headers={}
+                    if not enabled:
+                        app.revoke_sessions()
+                        secure='; Secure' if app.tls_enabled or os.getenv('COOKIE_SECURE','').lower() in {'1','true','yes'} else ''
+                        headers['Set-Cookie']='session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'+secure
+                    elif not previous or credentials:
+                        app.revoke_sessions()
+                        session=app.new_session()
+                        secure='; Secure' if app.tls_enabled or os.getenv('COOKIE_SECURE','').lower() in {'1','true','yes'} else ''
+                        headers['Set-Cookie']='session='+session+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800'+secure
+                    state=app.store.auth_state()
+                    if state['configured']:
+                        state['username']=app.store.auth_username()
+                    return self.send(200,state,headers=headers)
                 if path=='/api/logout' and self.command=='POST':
                     cookies=SimpleCookie(self.headers.get('Cookie',''))
                     if cookies.get('session'):
                         with app.auth_lock:app.sessions.pop(cookies['session'].value,None)
-                    secure='; Secure' if app.tls_enabled else ''
+                    secure='; Secure' if app.tls_enabled or os.getenv('COOKIE_SECURE','').lower() in {'1','true','yes'} else ''
                     return self.send(200,{'ok':True},headers={'Set-Cookie':'session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'+secure})
                 if path=='/api/settings':
                     if self.command=='POST':app.store.update(self.body())
