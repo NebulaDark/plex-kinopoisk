@@ -1,5 +1,5 @@
 [Unit]
-Description=Plex-Kinopois metadata provider
+Description=plex-kinopoisk metadata provider
 Requires=docker.service
 Wants=network-online.target
 After=docker.service network-online.target
@@ -9,9 +9,9 @@ Type=oneshot
 RemainAfterExit=yes
 User=mgm
 Group=mgm
-WorkingDirectory=/home/mgm/Projects/Plex-Kinopois
-EnvironmentFile=-/home/mgm/Projects/Plex-Kinopois/.env
-ExecStartPre=/usr/bin/python3 /home/mgm/Projects/Plex-Kinopois/deploy/wait_for_bind_address.py
+WorkingDirectory=/home/mgm/Projects/plex-kinopoisk
+EnvironmentFile=-/home/mgm/Projects/plex-kinopoisk/.env
+ExecStartPre=/usr/bin/python3 /home/mgm/Projects/plex-kinopoisk/deploy/wait_for_bind_address.py
 ExecStart=/usr/bin/docker compose up -d --no-build
 TimeoutStartSec=120
 Restart=on-failure

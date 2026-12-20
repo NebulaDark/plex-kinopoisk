@@ -1,3 +1,4 @@
+from . import __version__
 import hashlib
 import json
 import threading
@@ -32,7 +33,7 @@ class Sources:
         cachekey=hashlib.sha256((url+key).encode()).hexdigest()
         data=self.store.cached(cachekey)
         if data is not None:return data
-        headers={'Accept':'application/json','User-Agent':'Plex-Kinopoisk/0.1'}
+        headers={'Accept':'application/json','User-Agent':'plex-kinopoisk/'+__version__}
         if source=='kp':headers['X-API-KEY']=key
         proxy=conf['proxy_url']
         opener=build_opener(ProxyHandler({'http':proxy,'https':proxy} if proxy else {}))

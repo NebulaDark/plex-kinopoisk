@@ -1,4 +1,4 @@
-# Plex-Kinopoisk — план разработки
+# plex-kinopoisk — план разработки
 
 Цель: заменить Kinopoisk.bundle современными HTTP Metadata Providers для Plex 1.43+, с фильмами, сериалами, Docker и настройками RU/EN.
 
@@ -29,7 +29,7 @@
 
 ## Решения
 
-- Разработка: /home/mgm/Projects/Plex-Kinopois на codex.21port.ru.
+- Разработка: /home/mgm/Projects/plex-kinopoisk на codex.21port.ru.
 - Plex остаётся на Windows 10, версия 1.43.3.10896.
 - Два провайдера: /providers/movies и /providers/shows.
 - Основной рекомендованный режим: распознавание Plex, данные КиноПоиска выше по приоритету; самостоятельное распознавание также поддерживается.

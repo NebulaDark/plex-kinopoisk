@@ -1,5 +1,5 @@
 services:
-  kinopois:
+  kinopoisk:
     environment:
       TLS_CERT_FILE: /tls/fullchain.pem
       TLS_KEY_FILE: /tls/privkey.pem

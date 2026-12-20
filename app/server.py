@@ -83,7 +83,7 @@ class BoundedThreadingHTTPServer(ThreadingHTTPServer):
 
 def handler(app):
     class Handler(BaseHTTPRequestHandler):
-        server_version='PlexKinopois/'+__version__
+        server_version='plex-kinopoisk/'+__version__
         def log_message(self,fmt,*args):
             # Structured, allow-listed request records are kept by Store.
             # Avoid duplicating arbitrary URL paths in the container log.
@@ -243,7 +243,7 @@ def main():
         context.load_cert_chain(cert,key)
         httpd.socket=context.wrap_socket(httpd.socket,server_side=True)
         app.tls_enabled=True
-    logging.info('Plex-Kinopoisk %s ready over %s; administrator token is in data/admin-token',
+    logging.info('plex-kinopoisk %s ready over %s; administrator token is in data/admin-token',
                  __version__,'HTTPS' if app.tls_enabled else 'HTTP')
     httpd.serve_forever()
 
