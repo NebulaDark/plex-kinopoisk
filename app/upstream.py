@@ -20,7 +20,15 @@ class Sources:
         self.last=0
         self.inflight=threading.BoundedSemaphore(4)
 
-    def get(self,source,path,params=None,ttl=None):
+    @staticmethod
+    def cache_key(url, key):
+        return hashlib.sha256((url + key).encode()).hexdigest()
+
+    def cached_film(self, kp, key):
+        url = self.BASES['kp'] + '/api/v2.2/films/' + str(kp)
+        return self.store.cached(self.cache_key(url, key))
+
+    def get(self,source,path,params=None,ttl=None,*,refresh=False):
         conf=self.store.get()
         key=conf[source+'_key']
         if not key: raise SourceError(source,'key_required')
@@ -29,8 +37,8 @@ class Sources:
         if source=='fanart':params['api_key']=key
         if source=='omdb':params['apikey']=key
         url=self.BASES[source]+path+('?' + urlencode(params) if params else '')
-        cachekey=hashlib.sha256((url+key).encode()).hexdigest()
-        data=self.store.cached(cachekey)
+        cachekey=self.cache_key(url,key)
+        data=None if refresh else self.store.cached(cachekey)
         if data is not None:return data
         headers={'Accept':'application/json','User-Agent':'Plex-Kinopoisk/0.1'}
         if source=='kp':headers['X-API-KEY']=key
@@ -72,5 +80,5 @@ class Sources:
         paths={'kp':('/api/v2.2/films/301',{}), 'tmdb':('/configuration',{}),
                'fanart':('/movies/603',{}), 'omdb':('/',{'i':'tt0133093'})}
         if source not in paths:raise ValueError('invalid_source')
-        self.get(source,*paths[source],ttl=60)
+        self.get(source,*paths[source],ttl=60,refresh=True)
         return {'ok':True,'source':source}

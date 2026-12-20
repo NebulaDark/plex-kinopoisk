@@ -21,7 +21,8 @@ class StorageTests(unittest.TestCase):
 
     def test_secret_files_are_private(self):
         if os.name == 'nt': self.skipTest('POSIX file modes are not available on Windows')
-        mode=os.stat(self.tmp.name+'/admin-token').st_mode & 0o777
+        self.store.configure_auth(True, 'admin', 'test-password-123')
+        mode=os.stat(self.tmp.name+'/auth.json').st_mode & 0o777
         self.assertEqual(0o600,mode)
 
     def test_rejects_unknown_setting(self):

@@ -12,11 +12,17 @@ import time
 from urllib.parse import parse_qs,urlsplit
 from xml.etree.ElementTree import Element,SubElement,tostring
 from . import __version__
-from .provider import Provider,container,number
+from .provider import Provider,container,number,url
 from .storage import Store
 from .upstream import Sources,SourceError
 
 STATIC=Path(__file__).parent/'static'
+STATIC_ROUTES = {
+    '/': ('index.html', 'text/html; charset=utf-8'),
+    '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
+    '/style.css': ('style.css', 'text/css; charset=utf-8'),
+    '/favicon.ico': ('favicon.ico', 'image/x-icon'),
+}
 
 class AuthError(Exception):
     pass
@@ -37,6 +43,49 @@ class Application:
         self.providers={kind:Provider(self.store,self.sources,kind) for kind in ['movies','shows']}
         self.sessions={};self.auth_lock=threading.Lock();self.failures={}
         self.started=time.time();self.tls_enabled=False;self.tls_source='none';self.tls_fingerprint=None
+
+    def recent_cards(self):
+        """Use only previously served Plex IDs and unexpired cache entries."""
+        conf = self.store.get()
+        if not conf['kp_key']:
+            return []
+        cards, seen = [], set()
+        for entry in self.store.logs(250):
+            if entry['method'] != 'GET' or entry['status'] != 200:
+                continue
+            match = re.fullmatch(
+                r'/providers/(movies|shows)(?:/providers/\1)?/library/metadata/'
+                r'kp-([1-9]\d{0,9})(?:-s\d{1,4}(?:-e\d{1,5})?)?(?:/(?:children|grandchildren|images))?',
+                entry['path'],
+            )
+            if not match:
+                continue
+            kind, kp = match.groups()
+            if kp in seen:
+                continue
+            seen.add(kp)
+            provider = self.providers[kind]
+            try:
+                film = self.sources.cached_film(kp, conf['kp_key'])
+                if not isinstance(film, dict) or not provider.compatible(film):
+                    continue
+                if str(film.get('kinopoiskId') or film.get('filmId')) != kp:
+                    continue
+                card = provider.basic(film, conf['language'])
+                rating = film.get('ratingKinopoisk')
+                cards.append({
+                    'kind': kind, 'ratingKey': provider.key(kp), 'title': card['title'][:240],
+                    'year': card.get('year'), 'thumb': card.get('thumb'), 'art': url(film.get('coverUrl')),
+                    'rating': rating if type(rating) in (float, int) and 0 < rating <= 10 else None,
+                    'genre': next((g['genre'] for g in film.get('genres', [])
+                                   if isinstance(g, dict) and isinstance(g.get('genre'), str)), ''),
+                    'time': entry['time'],
+                })
+            except (SourceError, ValueError, TypeError):
+                continue
+            if len(cards) == 5:
+                break
+        return cards
 
     def new_session(self):
         now=time.time()
@@ -166,9 +215,9 @@ def handler(app):
                 return self.send(403,{'error':'ip_not_allowed'})
             if path=='/health' and self.command in {'GET','HEAD'}:
                 return self.send(200,{'ok':True,'version':__version__})
-            if path in {'/','/app.js','/style.css'} and self.command in {'GET','HEAD'}:
-                name={'/':'index.html','/app.js':'app.js','/style.css':'style.css'}[path]
-                return self.send(200,(STATIC/name).read_bytes(),{'/':'text/html; charset=utf-8','/app.js':'text/javascript; charset=utf-8','/style.css':'text/css; charset=utf-8'}[path])
+            if path in STATIC_ROUTES and self.command in {'GET', 'HEAD'}:
+                name, content_type = STATIC_ROUTES[path]
+                return self.send(200, (STATIC / name).read_bytes(), content_type)
             if path.startswith('/api/'):
                 origin=self.headers.get('Origin')
                 if origin and urlsplit(origin).netloc!=self.headers.get('Host'):raise AuthError('origin_rejected')
@@ -241,6 +290,8 @@ def handler(app):
                         'tls_source':app.tls_source,
                         'tls_restart_required':(app.tls_source=='panel' and not app.store.tls_configured()) or (app.store.tls_configured() and (app.tls_source!='panel' or app.tls_fingerprint!=app.store.tls_fingerprint())),
                         'providers':{'movies':'/providers/movies','shows':'/providers/shows'}})
+                if path == '/api/recent' and self.command == 'GET':
+                    return self.send(200, {'items': app.recent_cards()})
                 if path=='/api/logs' and self.command=='GET':
                     limit=number(query.get('limit','100'))
                     if limit is None or not 1<=limit<=200:raise ValueError('invalid_limit')
@@ -324,7 +375,7 @@ def main():
     if context:
         httpd.socket=context.wrap_socket(httpd.socket,server_side=True)
         app.tls_enabled=True
-    logging.info('Plex-Kinopoisk %s ready over %s; administrator token is in data/admin-token',
+    logging.info('Plex-Kinopoisk %s ready over %s',
                  __version__,'HTTPS' if app.tls_enabled else 'HTTP')
     httpd.serve_forever()
 
