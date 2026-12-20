@@ -321,7 +321,7 @@ class Store:
 
         # Validate the pair before replacing the active stored configuration.
         # Temporary files are private and removed immediately after OpenSSL loads them.
-        with tempfile.TemporaryDirectory(prefix='plex-kinopois-tls-') as temp_dir:
+        with tempfile.TemporaryDirectory(prefix='plex-kinopoisk-tls-') as temp_dir:
             cert_path = Path(temp_dir) / 'fullchain.pem'
             key_path = Path(temp_dir) / 'privkey.pem'
             self.atomic(cert_path, certificate)

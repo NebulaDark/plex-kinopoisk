@@ -1,13 +1,13 @@
-# Установка Plex-Kinopoisk
+# Установка plex-kinopoisk
 
-Эта инструкция рассчитана на обычную домашнюю установку. Plex Media Server и Plex-Kinopoisk могут работать на одном компьютере или на разных устройствах в одной сети.
+Эта инструкция рассчитана на обычную домашнюю установку. Plex Media Server и plex-kinopoisk могут работать на одном компьютере или на разных устройствах в одной сети.
 
 ## Что понадобится
 
 - Plex Media Server версии 1.43 или новее;
 - Docker Desktop для Windows либо Docker Engine с Compose для Linux;
 - бесплатный API-ключ Kinopoisk Unofficial;
-- адрес компьютера, на котором будет работать Plex-Kinopoisk.
+- адрес компьютера, на котором будет работать plex-kinopoisk.
 
 Видео и база данных Plex не передаются контейнеру. Сервис получает метаданные из внешних источников и отвечает Plex по HTTP.
 
@@ -16,7 +16,7 @@
 1. Откройте [kinopoiskapiunofficial.tech](https://kinopoiskapiunofficial.tech).
 2. Зарегистрируйтесь или войдите.
 3. Создайте API-ключ в профиле.
-4. Сохраните ключ: он понадобится после первого запуска Plex-Kinopoisk.
+4. Сохраните ключ: он понадобится после первого запуска plex-kinopoisk.
 
 Не добавляйте ключ в файлы Git и не публикуйте его.
 
@@ -58,8 +58,8 @@ docker compose version
 
 ```powershell
 cd $HOME
-git clone https://github.com/NebulaDark/Plex-Kinopoisk.git
-cd Plex-Kinopoisk
+git clone https://github.com/NebulaDark/plex-kinopoisk.git
+cd plex-kinopoisk
 Copy-Item .env.example .env
 ```
 
@@ -68,8 +68,8 @@ Copy-Item .env.example .env
 ### Linux
 
 ```bash
-git clone https://github.com/NebulaDark/Plex-Kinopoisk.git
-cd Plex-Kinopoisk
+git clone https://github.com/NebulaDark/plex-kinopoisk.git
+cd plex-kinopoisk
 cp .env.example .env
 ```
 
@@ -84,7 +84,7 @@ BIND_ADDRESS=0.0.0.0
 PORT=8765
 ```
 
-Если Plex и Plex-Kinopoisk работают на одном компьютере, можно оставить:
+Если Plex и plex-kinopoisk работают на одном компьютере, можно оставить:
 
 ```dotenv
 BIND_ADDRESS=127.0.0.1
@@ -111,7 +111,7 @@ docker compose ps
 
 Панель по умолчанию открывается без входа. Это удобно для первого запуска в локальной сети, но любой клиент, имеющий сетевой доступ к сервису, сможет менять настройки. Не открывайте порт напрямую в интернет. При необходимости включите парольную защиту в веб-панели (раздел ниже).
 
-## 6. Откройте настройки Plex-Kinopoisk
+## 6. Откройте настройки plex-kinopoisk
 
 В браузере откройте:
 
@@ -138,11 +138,11 @@ docker compose ps
 Нажмите **Add Provider** и добавьте два адреса по отдельности:
 
 ```text
-http://IP-PLEX-KINOPOISK:8765/providers/movies
-http://IP-PLEX-KINOPOISK:8765/providers/shows
+http://IP-СЕРВЕРА:8765/providers/movies
+http://IP-СЕРВЕРА:8765/providers/shows
 ```
 
-Если Plex-Kinopoisk и Plex установлены на одном Windows-компьютере, вместо IP можно использовать `127.0.0.1`. Если Plex работает в контейнере, `127.0.0.1` указывает на сам контейнер Plex; используйте IP хоста или доступное контейнеру DNS-имя.
+Если plex-kinopoisk и Plex установлены на одном Windows-компьютере, вместо IP можно использовать `127.0.0.1`. Если Plex работает в контейнере, `127.0.0.1` указывает на сам контейнер Plex; используйте IP хоста или доступное контейнеру DNS-имя.
 
 После добавления должны появиться поставщики **Kinopoisk Movies** и **Kinopoisk Shows**.
 
@@ -171,7 +171,7 @@ http://IP-PLEX-KINOPOISK:8765/providers/shows
 5. Сохраните изменения.
 6. Запустите **Сканировать файлы библиотеки**, затем **Обновить все метаданные**.
 
-Для отдельной неверно найденной карточки используйте **⋯ → Исправить совпадение**. В Plex-Kinopoisk также поддерживается поиск по `kp-ID`, ссылке КиноПоиска и IMDb ID.
+Для отдельной неверно найденной карточки используйте **⋯ → Исправить совпадение**. В plex-kinopoisk также поддерживается поиск по `kp-ID`, ссылке КиноПоиска и IMDb ID.
 
 ## 10. Проверка работы
 
@@ -183,7 +183,7 @@ http://IP-PLEX-KINOPOISK:8765/providers/shows
 - актёров и съёмочную группу;
 - сезоны и эпизоды сериалов.
 
-В интерфейсе Plex-Kinopoisk раздел **Журнал** показывает последние безопасно сохранённые запросы. Query-параметры, тела запросов, заголовки, cookie и API-ключи туда не записываются.
+В интерфейсе plex-kinopoisk раздел **Журнал** показывает последние безопасно сохранённые запросы. Query-параметры, тела запросов, заголовки, cookie и API-ключи туда не записываются.
 
 Локальная проверка сервиса:
 
@@ -195,7 +195,25 @@ curl http://127.0.0.1:8765/health
 
 ## Обновление
 
-Имя проекта Docker Compose закреплено как `plex-kinopois`, чтобы переименование папки не создавало новый том данных. Если ранее использовали собственное имя проекта (`-p` или `COMPOSE_PROJECT_NAME`), продолжайте использовать его.
+Имя проекта Docker Compose — `plex-kinopoisk`, сервис — `kinopoisk`. Если вы уже используете эти имена, переходите к обычному обновлению ниже.
+
+### Переход с предыдущего имени
+
+При смене имени Compose создаёт новый том. До обновления сохраните имя текущего тома и идентификатор провайдера, чтобы не потерять доступ к настройкам и сопоставлениям Plex.
+
+1. В папке старой установки выполните `docker compose ps -q`. Подставьте полученный ID вместо `CONTAINER_ID` в команду `docker inspect CONTAINER_ID --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}'`. Запишите имя тома. Если вместо тома используется папка на хосте, сохраните прежнее подключение этой папки к `/data`.
+2. Откройте в браузере адрес провайдера фильмов с окончанием `/providers/movies` с разрешённого IP. Из поля `identifier` возьмите часть перед `.movies` целиком. В файле `.env` задайте её как `PLEX_PROVIDER_PREFIX`. Для новой установки эта настройка не нужна.
+3. Остановите старую службу автозапуска, если она включена. Выполните `docker compose down` **без** `-v` до смены файлов. Сохраните резервную копию данных.
+4. Обновите код и сохраните `.env`. В новой папке проекта выполните `docker compose build`, затем `docker compose create`. Команды ниже рассчитаны на стандартное имя проекта. Замените `OLD_VOLUME` именем из шага 1. Копируйте только в пустой том.
+
+```bash
+docker run --rm --user 0 --mount type=volume,src=OLD_VOLUME,dst=/old,readonly --mount type=volume,src=plex-kinopoisk_kinopoisk-data,dst=/new plex-kinopoisk:local sh -ec 'test -z "$(ls -A /new)" && cp -a /old/. /new/'
+docker compose up -d
+```
+
+5. Сверьте настройки и доступ в панели. Если используете systemd, обновите путь в `deploy/plex-kinopoisk.service`, установите файл в `/etc/systemd/system/`, выполните `sudo systemctl daemon-reload` и `sudo systemctl enable --now plex-kinopoisk.service`. Оставьте исходный том для отката.
+
+### Обычное обновление
 
 В папке проекта выполните:
 
@@ -229,7 +247,7 @@ docker compose down
 docker volume ls
 ```
 
-По умолчанию данные находятся в volume `plex-kinopois_kinopois-data`. Перед резервным копированием остановите контейнер. Не публикуйте резервную копию: она содержит хэш пароля панели и API-ключи.
+По умолчанию данные находятся в volume `plex-kinopoisk_kinopoisk-data`. Перед резервным копированием остановите контейнер. Не публикуйте резервную копию: она содержит хэш пароля панели и API-ключи.
 
 ## Необязательная парольная защита панели
 
@@ -240,8 +258,8 @@ docker volume ls
 5. Если забыли пароль, задайте новый через терминал контейнера и перезапустите сервис:
 
 ```bash
-docker compose exec -it kinopois python -m app.auth_admin
-docker compose restart kinopois
+docker compose exec -it kinopoisk python -m app.auth_admin
+docker compose restart kinopoisk
 ```
 
 По умолчанию вход выключен. Тогда любой, кто может подключиться к порту, может изменять настройки; используйте частную сеть и правила firewall. Парольная форма не заменяет HTTPS: при доступе по обычному HTTP пароль передаётся по незащищённому каналу. При TLS на обратном прокси задайте `COOKIE_SECURE=1` в `.env`.
@@ -261,7 +279,7 @@ docker compose restart kinopois
 
 1. Откройте панель по HTTPS либо из доверенной изолированной сети. Передача ключа через обычный HTTP не шифруется.
 2. Вставьте цепочку сертификата и приватный ключ, затем сохраните. Приложение проверит, что они образуют пару; ключ сохранится в Docker volume с правами `0600` и не будет отображаться повторно.
-3. В папке проекта выполните `docker compose restart kinopois`.
+3. В папке проекта выполните `docker compose restart kinopoisk`.
 4. Откройте `https://IP-ИЛИ-ДОМЕН:8765` и проверьте, что браузер доверяет сертификату.
 5. В настройках Metadata Providers замените `http://` на `https://` для адресов фильмов и сериалов.
 
@@ -274,7 +292,7 @@ docker compose restart kinopois
 Проверьте `docker compose ps`, значение `BIND_ADDRESS`, IP компьютера и правило Windows Firewall. Посмотрите журнал контейнера:
 
 ```bash
-docker compose logs --tail 100 kinopois
+docker compose logs --tail 100 kinopoisk
 ```
 
 ### Plex не принимает адрес провайдера

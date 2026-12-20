@@ -150,7 +150,7 @@ class BoundedThreadingHTTPServer(ThreadingHTTPServer):
 
 def handler(app):
     class Handler(BaseHTTPRequestHandler):
-        server_version='PlexKinopois/'+__version__
+        server_version='plex-kinopoisk/'+__version__
         def log_message(self,fmt,*args):
             # Structured, allow-listed request records are kept by Store.
             # Avoid duplicating arbitrary URL paths in the container log.
@@ -361,7 +361,7 @@ def main():
     if app.store.tls_configured():
         certificate,private_key=app.store.tls_material()
         import tempfile
-        with tempfile.TemporaryDirectory(prefix='plex-kinopois-tls-') as temp_dir:
+        with tempfile.TemporaryDirectory(prefix='plex-kinopoisk-tls-') as temp_dir:
             cert_path=Path(temp_dir)/'fullchain.pem';key_path=Path(temp_dir)/'privkey.pem'
             Store.atomic(cert_path,certificate);Store.atomic(key_path,private_key)
             context.load_cert_chain(str(cert_path),str(key_path))
@@ -375,7 +375,7 @@ def main():
     if context:
         httpd.socket=context.wrap_socket(httpd.socket,server_side=True)
         app.tls_enabled=True
-    logging.info('Plex-Kinopoisk %s ready over %s',
+    logging.info('plex-kinopoisk %s ready over %s',
                  __version__,'HTTPS' if app.tls_enabled else 'HTTP')
     httpd.serve_forever()
 

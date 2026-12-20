@@ -41,7 +41,7 @@ class ServerTests(unittest.TestCase):
     def test_settings_page_is_public(self):
         status, _, data = self.request('GET', '/')
         self.assertEqual(200, status)
-        self.assertIn(b'Plex-Kinopoisk', data)
+        self.assertIn(b'plex-kinopoisk', data)
 
     def test_favicon_is_public_and_linked_from_the_login_page(self):
         self.app.store.configure_auth(True, **self.credentials)
@@ -76,7 +76,7 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(200, status)
         self.assertIn(('Content-Type', 'application/xml; charset=utf-8'), headers)
         self.assertIn(b'<MediaProvider', data)
-        self.assertIn(b'tv.plex.agents.custom.plexkinopois.shows', data)
+        self.assertIn(b'tv.plex.agents.custom.plexkinopoisk.shows', data)
 
     def test_accepts_route_saved_by_version_010_agent(self):
         self.app.providers['movies'].match = lambda body, lang: []

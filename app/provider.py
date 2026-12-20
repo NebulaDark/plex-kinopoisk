@@ -1,4 +1,5 @@
 """Plex HTTP provider contract; domain IDs remain stable across refreshes."""
+import os
 import re
 import unicodedata
 from difflib import SequenceMatcher
@@ -36,7 +37,11 @@ class Provider:
     def __init__(self,store,sources,kind):
         if kind not in {'movies','shows'}:raise ValueError('invalid_provider')
         self.store,self.sources,self.kind=store,sources,kind
-        self.identifier='tv.plex.agents.custom.plexkinopois.'+kind
+        # Existing Plex libraries use this prefix in their permanent item GUIDs.
+        prefix = os.environ.get('PLEX_PROVIDER_PREFIX') or 'tv.plex.agents.custom.plexkinopoisk'
+        if not re.fullmatch(r'tv\.plex\.agents\.custom\.[A-Za-z0-9_-]+', prefix):
+            raise ValueError('invalid_provider_prefix')
+        self.identifier = prefix + '.' + kind
         # Plex resolves feature and item keys against the provider URL that the
         # administrator registered. Including that URL's path prefix here makes
         # Plex append it twice (for example /providers/movies/providers/movies).

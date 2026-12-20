@@ -238,7 +238,7 @@ function renderOverview() {
         image.removeAttribute('src');
     }
     image.classList.toggle('vertical',Boolean(film && !film.art));
-    $('#heroLabel').textContent = film ? tr('Последний запрос Plex','Latest Plex request') : 'Plex · Kinopoisk';
+    $('#heroLabel').textContent = film ? tr('Последний запрос Plex','Latest Plex request') : 'plex-kinopoisk';
     $('#heroTitle').textContent = film?.title || (hasKey ? tr('Найдите фильм или сериал','Find a movie or show') :
         tr('Подключите Кинопоиск','Connect Kinopoisk'));
     $('#heroMeta').textContent = film ?

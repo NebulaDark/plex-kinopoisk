@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="ru">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Plex-Kinopoisk</title><link rel="icon" href="/favicon.ico" type="image/x-icon"><link rel="stylesheet" href="/style.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>plex-kinopoisk</title><link rel="icon" href="/favicon.ico" type="image/x-icon"><link rel="stylesheet" href="/style.css"></head>
 <body>
 <p id="bootError" class="boot-error" role="alert" hidden></p>
 <section id="loginPanel" class="login-screen" hidden aria-labelledby="loginTitle">
   <div class="login-card">
     <div class="login-top">
-      <a class="brand" href="/" aria-label="Plex-Kinopoisk"><svg viewBox="0 0 42 40" aria-hidden="true"><path fill="currentColor" d="M2 4h7v32H2zm9 16L22 4h8L19 20l11 16h-8z"/><path fill="currentColor" opacity=".65" d="M28 10h6l7 10-7 10h-6l7-10z"/></svg><span>Plex<small>Kinopoisk</small></span></a>
+      <a class="brand" href="/" aria-label="plex-kinopoisk"><svg viewBox="0 0 42 40" aria-hidden="true"><path fill="currentColor" d="M2 4h7v32H2zm9 16L22 4h8L19 20l11 16h-8z"/><path fill="currentColor" opacity=".65" d="M28 10h6l7 10-7 10h-6l7-10z"/></svg><span>plex-<small>kinopoisk</small></span></a>
       <label class="sr-only" for="loginLanguage" data-i18n="uiLanguage">Язык интерфейса</label>
       <select id="loginLanguage" data-language-select>
         <option value="ru">Русский</option>
@@ -26,7 +26,7 @@
 </section>
 <div id="appShell" class="app-shell" hidden>
   <aside class="app-sidebar">
-    <div class="page-heading"><a class="brand" href="/" aria-label="Plex-Kinopoisk"><svg viewBox="0 0 42 40" aria-hidden="true"><path fill="currentColor" d="M2 4h7v32H2zm9 16L22 4h8L19 20l11 16h-8z"/><path fill="currentColor" opacity=".65" d="M28 10h6l7 10-7 10h-6l7-10z"/></svg><span>Plex<small>Kinopoisk</small></span></a><button id="menuToggle" aria-controls="nav" aria-expanded="false" class="quiet"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><span data-i18n="menu">Меню</span></button></div>
+    <div class="page-heading"><a class="brand" href="/" aria-label="plex-kinopoisk"><svg viewBox="0 0 42 40" aria-hidden="true"><path fill="currentColor" d="M2 4h7v32H2zm9 16L22 4h8L19 20l11 16h-8z"/><path fill="currentColor" opacity=".65" d="M28 10h6l7 10-7 10h-6l7-10z"/></svg><span>plex-<small>kinopoisk</small></span></a><button id="menuToggle" aria-controls="nav" aria-expanded="false" class="quiet"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><span data-i18n="menu">Меню</span></button></div>
     <nav id="nav" aria-labelledby="mainNavLabel">
       <span id="mainNavLabel" class="sr-only" data-i18n="mainNavigation">Разделы панели</span>
       <div class="group-label" data-i18n="library">Коллекция</div>
@@ -40,7 +40,7 @@
       <div class="group-label" data-i18n="system">Сервис</div>
       <button data-page="logs"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h14M7 10h14M7 17h14M3 3h.1M3 10h.1M3 17h.1"/></svg><span data-i18n="logs">Журнал</span></button>
     </nav>
-    <div class="sidefoot"><span id="serviceState" class="service-state" role="status">—</span><small>Plex-Kinopoisk · <span id="appVersion">—</span></small></div>
+    <div class="sidefoot"><span id="serviceState" class="service-state" role="status">—</span><small>plex-kinopoisk · <span id="appVersion">—</span></small></div>
   </aside>
   <main>
     <div class="app-toolbar">
@@ -85,7 +85,7 @@
 </svg>
     <img id="heroImage" alt="" hidden>
     <div class="hero-copy">
-      <div class="kicker" id="heroLabel">Plex · Kinopoisk</div>
+      <div class="kicker" id="heroLabel">plex-kinopoisk</div>
       <h2 id="heroTitle">…</h2>
       <p id="heroMeta"></p>
       <button id="heroAction" class="primary" hidden></button>
@@ -201,7 +201,7 @@
 <label for="tlsPrivateKey" data-i18n="tlsPrivateKey">Приватный ключ PEM</label>
 <textarea id="tlsPrivateKey" rows="8" spellcheck="false" autocomplete="off" placeholder="-----BEGIN PRIVATE KEY-----" required></textarea>
 <div class="sourcebuttons"><button class="primary" data-i18n="tlsSave">Сохранить сертификат</button><button type="button" id="tlsClear" class="quiet" hidden data-i18n="tlsClear">Удалить сохранённый сертификат</button></div></form>
-<p id="tlsRestartInfo" class="muted" hidden><span data-i18n="tlsRestart">Сохранено. Перезапустите контейнер; затем откройте HTTPS-адрес и обновите адреса провайдеров в Plex.</span><br><code>docker compose restart kinopois</code></p>
+<p id="tlsRestartInfo" class="muted" hidden><span data-i18n="tlsRestart">Сохранено. Перезапустите контейнер; затем откройте HTTPS-адрес и обновите адреса провайдеров в Plex.</span><br><code>docker compose restart kinopoisk</code></p>
 <p class="muted" data-i18n="tlsStorage">Сертификат и ключ лежат в хранилище приложения с правами только для владельца. Они не включаются в API-ответы и журнал.</p></article>
     <div>
       <article id="providerIpAllowlistCard" class="card">
@@ -245,7 +245,7 @@
   <h1 data-i18n="plexCard">Карточка для Plex</h1>
   <div id="detail" aria-live="polite"></div>
 </section>
-</div><footer>Plex-Kinopoisk <span data-i18n="footer">· Независимая интеграция. Не связана с Plex или Яндексом.</span></footer></main>
+</div><footer>plex-kinopoisk <span data-i18n="footer">· Независимая интеграция. Не связана с Plex или Яндексом.</span></footer></main>
 </div>
 <script src="/app.js"></script>
 </body></html>
