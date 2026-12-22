@@ -1,17 +1,251 @@
 <!doctype html>
 <html lang="ru">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>plex-kinopoisk</title><link rel="stylesheet" href="/style.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>plex-kinopoisk</title><link rel="icon" href="/favicon.ico" type="image/x-icon"><link rel="stylesheet" href="/style.css"></head>
 <body>
-<aside><a class="brand" href="/">K<span>›</span><div>plex-kinopoisk<small data-i18n="brandSub">Ваши фильмы. Больше истории.</small></div></a><nav id="nav" hidden><button class="active" data-page="overview" data-i18n="overview">Обзор</button><button data-page="sources" data-i18n="sources">Источники</button><button data-page="settings" data-i18n="settings">Метаданные</button><button data-page="preview" data-i18n="preview">Проверка поиска</button><button data-page="connect" data-i18n="connect">Подключение Plex</button><button data-page="logs" data-i18n="logs">Журнал</button></nav><div class="sidefoot"><span class="dot"></span><span data-i18n="localService">Личный сервер метаданных</span><small><span id="appVersion">—</span> · Movie & TV providers</small></div></aside>
-<main><header><div class="breadcrumb">PLEX / KINOPOISK</div><div class="headerActions"><label class="sr-only" for="uiLanguage">Language</label><select id="uiLanguage"><option value="ru">Русский</option><option value="en">English</option></select><button id="logout" class="quiet" hidden data-i18n="logout">Выйти</button></div></header>
-<div id="notice" role="status" aria-live="polite" hidden></div>
-<section id="loginPanel" class="login"><div class="eyebrow" data-i18n="welcome">ДОБРО ПОЖАЛОВАТЬ</div><h1 data-i18n="loginTitle">Ваша коллекция,<br>во всех деталях.</h1><p data-i18n="loginText">Подключите КиноПоиск к Plex. Названия, актёры и истории — в одном месте.</p><form id="loginForm"><label for="adminToken" data-i18n="adminToken">Ключ администратора</label><input id="adminToken" type="password" autocomplete="current-password" required><button class="primary" data-i18n="loginButton">Открыть настройки →</button></form><details><summary data-i18n="whereToken">Где найти ключ входа?</summary><p data-i18n="tokenHelp">На сервере, из папки проекта, выполните команду ниже. Это ключ входа в настройки, а не ключ КиноПоиска.</p><code>docker compose exec kinopoisk cat /data/admin-token</code></details></section>
-<div id="workspace" hidden>
-<section data-view="overview"><div class="eyebrow" data-i18n="control">КОЛЛЕКЦИЯ ПОД КОНТРОЛЕМ</div><h1 data-i18n="overviewTitle">Хорошему кино —<br>правильная карточка.</h1><p class="lead" data-i18n="overviewText">Данные КиноПоиска для ваших фильмов и сериалов в Plex.</p><div class="stats"><article><span data-i18n="service">Сервис</span><strong id="serviceState">—</strong><small data-i18n="twoProviders">Два поставщика: фильмы и сериалы</small></article><article><span data-i18n="kpConnection">КиноПоиск</span><strong id="kpState">—</strong><small data-i18n="keyCheckNote">Ключ проверяется в разделе «Источники»</small></article><article><span data-i18n="cache">Кэш</span><strong id="cacheCount">0</strong><small data-i18n="cacheHelp">Меньше запросов, быстрее обновления</small></article></div><div class="grid2"><article class="card accent"><span class="eyebrow" data-i18n="nextStep">СЛЕДУЮЩИЙ ШАГ</span><h2 data-i18n="startTitle">Начните с источника</h2><p data-i18n="startText">Добавьте API-ключ, проверьте знакомый фильм, затем подключите тестовую библиотеку Plex.</p><button data-go="sources" class="primary" data-i18n="configureSources">Настроить источники →</button></article><article class="card"><h2 data-i18n="activity">Последние события</h2><div id="events"></div><button id="refresh" class="quiet" data-i18n="refresh">Обновить</button></article></div><article class="card"><h2 data-i18n="compatTitle">Что уже доступно</h2><p data-i18n="compatText">Поиск, фильмы, сериалы, сезоны, эпизоды, описания, участники, рейтинги, постеры и фоны. Дополнительные источники включаются при наличии ключей.</p><p class="muted" data-i18n="extrasLimit">Рецензии и видеоссылки доступны в предпросмотре. Нативное воспроизведение extras и отображение рецензий в Plex ещё не подтверждены. Старые Freebase/IVA и iTunes не подключены.</p></article></section>
-<section data-view="sources" hidden><div class="eyebrow">API</div><h1 data-i18n="sources">Источники</h1><p class="lead" data-i18n="sourcesText">КиноПоиск — основной источник. Остальные дополняют карточки.</p><form id="sourcesForm"><div id="sourceCards" class="grid2"></div><article id="proxyCard" class="card"><div class="sourcehead"><label for="proxy_url" data-i18n="proxy_url">HTTP/HTTPS-прокси</label><span id="proxyBadge" class="badge">Необязательно</span></div><input id="proxy_url" name="proxy_url" type="password" autocomplete="off" placeholder="http://proxy:port"><p class="muted" data-i18n="proxyHelp">Необязательно. Пустое поле сохраняет текущую настройку. SOCKS пока не поддерживается.</p><button type="button" class="quiet" data-clear="proxy_url" data-i18n="clearProxy">Удалить прокси</button></article><button class="primary" data-i18n="save">Сохранить изменения</button></form></section>
-<section data-view="settings" hidden><div class="eyebrow" data-i18n="preferences">ПРЕДПОЧТЕНИЯ</div><h1 data-i18n="settings">Метаданные</h1><p class="lead" data-i18n="settingsText">Настройте содержание карточек. Изменения применяются при следующем обновлении метаданных в Plex.</p><form id="settingsForm"><div id="settingsFields"></div><button class="primary" data-i18n="save">Сохранить изменения</button></form></section>
-<section data-view="preview" hidden><div class="eyebrow" data-i18n="beforePlex">ПЕРЕД ПОДКЛЮЧЕНИЕМ PLEX</div><h1 data-i18n="preview">Проверка поиска</h1><p class="lead" data-i18n="previewText">Найдите фильм или сериал по названию либо введите kp-ID.</p><form id="searchForm" class="search"><select id="searchKind" aria-label="Media type"><option value="movies" data-i18n="movies">Фильмы</option><option value="shows" data-i18n="shows">Сериалы</option></select><input id="searchTitle" required placeholder="Матрица / kp-301" aria-label="Title"><input id="searchYear" type="number" min="1800" max="2199" placeholder="Год / Year" aria-label="Year"><button class="primary" data-i18n="search">Найти</button></form><div id="searchResults"></div><div id="detail"></div><article class="card"><h2 data-i18n="manualMapping">Точное сопоставление</h2><p data-i18n="mappingText">Свяжите точное название или внешний ID (imdb://…) с ID КиноПоиска. Для уже распознанной карточки запустите исправление сопоставления в Plex.</p><form id="mappingForm" class="search"><input id="mappingHint" required placeholder="imdb://tt0133093" aria-label="Match hint"><input id="mappingId" type="number" min="1" required placeholder="301" aria-label="Kinopoisk ID"><button class="primary" data-i18n="save">Сохранить изменения</button></form><div id="mappings"></div></article></section>
-<section data-view="connect" hidden><div class="eyebrow">PLEX 1.43+</div><h1 data-i18n="connect">Подключение Plex</h1><div class="card"><ol class="steps"><li><h3 data-i18n="step1">Добавьте поставщиков</h3><p data-i18n="step1Text">В настройках Plex откройте Metadata Agents и добавьте каждый адрес как отдельного поставщика.</p><div class="endpoint"><span data-i18n="movies">Фильмы</span><code id="moviesUrl"></code><button data-copy="moviesUrl" class="quiet" data-i18n="copy">Копировать</button></div><div class="endpoint"><span data-i18n="shows">Сериалы</span><code id="showsUrl"></code><button data-copy="showsUrl" class="quiet" data-i18n="copy">Копировать</button></div><p class="muted" data-i18n="addressNote">Адрес должен быть доступен с компьютера Plex. Если страница открыта через SSH-туннель, замените localhost на адрес VM.</p></li><li><h3 data-i18n="step2">Создайте два агента</h3><p data-i18n="step2Text">Для фильмов выберите Plex Movie основным, добавьте Kinopoisk Movies и поднимите его выше по приоритету данных. Для сериалов повторите с Plex Series и Kinopoisk Shows. При необходимости распознавания самим КиноПоиском выберите его основным.</p></li><li><h3 data-i18n="step3">Проверьте тестовую библиотеку</h3><p data-i18n="step3Text">Назначьте новых агентов отдельным тестовым библиотекам. Проверьте названия, постеры, сезоны и эпизоды перед переносом основной коллекции.</p></li></ol></div><div class="grid2"><article class="card"><div class="sourcehead"><h2>HTTPS / SSL</h2><span id="tlsBadge" class="badge">—</span></div><p data-i18n="tlsHelp">Для встроенного HTTPS подключите сертификат и закрытый ключ через compose.https.yaml. Для автоматического обновления сертификатов удобнее использовать Caddy или Nginx перед сервисом.</p><code>docker compose -f compose.yaml -f compose.https.yaml up -d --build</code></article><article class="card"><h2 data-i18n="maintenance">Обслуживание</h2><p data-i18n="clearCacheHelp">Очистка кэша не меняет карточки Plex, но следующие обращения будут расходовать квоту API.</p><button id="clearCache" class="quiet" data-i18n="clearCache">Очистить кэш</button></article></div></section>
-<section data-view="logs" hidden><div class="eyebrow">DIAGNOSTICS</div><h1 data-i18n="logs">Журнал</h1><p class="lead" data-i18n="logsHelp">Последние запросы Plex и административные операции. Тела запросов, параметры, заголовки и ключи не записываются.</p><div class="log-actions"><button id="refreshLogs" class="quiet" data-i18n="refresh">Обновить</button></div><article class="card"><h2 data-i18n="requestLog">Запросы к сервису</h2><div id="requestLogs" class="logtable"></div></article><article class="card"><h2 data-i18n="sourceLog">События внешних источников</h2><div id="sourceLogs" class="logtable"></div></article></section>
-</div><footer>plex-kinopoisk <span data-i18n="footer">· Независимая интеграция. Не связана с Plex или Яндексом.</span></footer></main><script src="/app.js"></script>
+<p id="bootError" class="boot-error" role="alert" hidden></p>
+<section id="loginPanel" class="login-screen" hidden aria-labelledby="loginTitle">
+  <div class="login-card">
+    <div class="login-top">
+      <a class="brand" href="/" aria-label="plex-kinopoisk"><svg viewBox="0 0 42 40" aria-hidden="true"><path fill="currentColor" d="M2 4h7v32H2zm9 16L22 4h8L19 20l11 16h-8z"/><path fill="currentColor" opacity=".65" d="M28 10h6l7 10-7 10h-6l7-10z"/></svg><span>plex-<small>kinopoisk</small></span></a>
+      <label class="sr-only" for="loginLanguage" data-i18n="uiLanguage">Язык интерфейса</label>
+      <select id="loginLanguage" data-language-select>
+        <option value="ru">Русский</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+    <h1 id="loginTitle" data-i18n="loginTitle">Вход в панель</h1>
+    <form id="loginForm">
+      <label for="authLoginUsername" data-i18n="authUsername">Имя пользователя</label>
+      <input id="authLoginUsername" maxlength="128" autocomplete="username" required>
+      <label for="authLoginPassword" data-i18n="authPassword">Пароль</label>
+      <input id="authLoginPassword" type="password" autocomplete="current-password" aria-describedby="loginError" required>
+      <p id="loginError" class="login-error" aria-live="polite"></p>
+      <button id="loginButton" class="primary" data-i18n="loginButton">Войти</button>
+    </form>
+  </div>
+</section>
+<div id="appShell" class="app-shell" hidden>
+  <aside class="app-sidebar">
+    <div class="page-heading"><a class="brand" href="/" aria-label="plex-kinopoisk"><svg viewBox="0 0 42 40" aria-hidden="true"><path fill="currentColor" d="M2 4h7v32H2zm9 16L22 4h8L19 20l11 16h-8z"/><path fill="currentColor" opacity=".65" d="M28 10h6l7 10-7 10h-6l7-10z"/></svg><span>plex-<small>kinopoisk</small></span></a><button id="menuToggle" aria-controls="nav" aria-expanded="false" class="quiet"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><span data-i18n="menu">Меню</span></button></div>
+    <nav id="nav" aria-labelledby="mainNavLabel">
+      <span id="mainNavLabel" class="sr-only" data-i18n="mainNavigation">Разделы панели</span>
+      <div class="group-label" data-i18n="library">Коллекция</div>
+      <button data-page="overview"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span data-i18n="overview">Обзор</span></button>
+      <button data-page="preview"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6"/></svg><span data-i18n="find">Поиск</span></button>
+      <div class="group-label" data-i18n="options">Настройки</div>
+      <button data-page="sources"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a9 3.5 0 1 0 18 0 9 3.5 0 1 0-18 0v12a9 3.5 0 0 0 18 0V6M3 12c0 5 18 5 18 0"/></svg><span data-i18n="sources">Источники</span></button>
+      <button data-page="settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m6 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m-6 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg><span data-i18n="settings">Метаданные</span></button>
+      <button data-page="connect"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12l-2 2a4 4 0 1 0 5 6l4-4a4 4 0 0 0 0-6M17 12l2-2a4 4 0 1 0-5-6l-4 4a4 4 0 0 0 0 6"/></svg><span data-i18n="connect">Подключение Plex</span></button>
+      <button data-page="security"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3.5 5.5V12Q4 18 12 22q8-4 8.5-10V5.5zM8 12l3 3 5-6"/></svg><span data-i18n="safe">Безопасность</span></button>
+      <div class="group-label" data-i18n="system">Сервис</div>
+      <button data-page="logs"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h14M7 10h14M7 17h14M3 3h.1M3 10h.1M3 17h.1"/></svg><span data-i18n="logs">Журнал</span></button>
+    </nav>
+    <div class="sidefoot"><span id="serviceState" class="service-state" role="status">—</span><small>plex-kinopoisk · <span id="appVersion">—</span></small></div>
+  </aside>
+  <main>
+    <div class="app-toolbar">
+      <button data-go="security" class="link" id="overviewAuth"></button>
+      <button id="quickSearch" class="quiet" data-go="preview"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6"/></svg><span data-i18n="find">Поиск</span></button>
+      <label class="sr-only" for="uiLanguage" data-i18n="uiLanguage">Язык интерфейса</label>
+      <select id="uiLanguage" data-language-select>
+        <option value="ru">Русский</option>
+        <option value="en">English</option>
+      </select>
+      <button id="logout" class="quiet" hidden data-i18n="logout">Выйти</button>
+    </div>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+    <div id="workspace">
+<section data-view="overview">
+  <div class="page-heading">
+    <h1 data-i18n="overview">Обзор</h1>
+    <button id="refresh" class="quiet" data-i18n="refresh">Обновить</button>
+  </div>
+  <article class="hero">
+    <svg class="scenery" viewBox="0 0 760 244" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+<linearGradient id="pkSky" x2=".28" y2="1"><stop stop-color="#773525"/><stop offset=".37" stop-color="#d87541"/><stop offset=".78" stop-color="#ffb766"/><stop offset="1" stop-color="#ad4e25"/></linearGradient>
+<linearGradient id="pkSlope" x2=".82" y2=".37"><stop stop-color="#d26333"/><stop offset=".67" stop-color="#8f3821"/><stop offset="1" stop-color="#451b17"/></linearGradient>
+<linearGradient id="pkRidge" x2=".4" y2="1"><stop stop-color="#f49447"/><stop offset=".45" stop-color="#8c331d"/><stop offset="1" stop-color="#31181a"/></linearGradient>
+<radialGradient id="pkSun"><stop stop-color="#ffe4a3"/><stop offset=".46" stop-color="#ffb74f" stop-opacity=".65"/><stop offset="1" stop-color="#ffad54" stop-opacity="0"/></radialGradient>
+<filter id="pkGrain"><feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<path fill="url(#pkSky)" d="M0 0H760V244H0z"/><circle cx="572" cy="93" r="205" fill="url(#pkSun)"/><circle cx="572" cy="93" r="65" fill="#ffe2a0"/>
+<g fill="#ffce87" opacity=".46"><path d="M350 86l140-8 134 8-83-2-75 5zM578 48l123-12 59 4-61 1zM445 108l225-8-83 6z"/><path d="M0 115l502-8 171 8-171-2z"/></g>
+<path fill="#cb6a39" d="M0 160L292 82l62 18 55 27 32-5 25-12 9 2 17 10 43 12 68-11 20-9 12 3 39-12 29-19 57-12v170H0z"/>
+<path fill="#ad4c2b" d="M0 168l326-39 95 14 43-6 28-9 29 9 48 10 67-10 48-15 76-5v127H0z"/>
+<path fill="url(#pkSlope)" d="M0 90Q174 42 345 119T760 167V244H0z"/>
+<path fill="url(#pkRidge)" d="M187 244Q335 168 444 169C548 169 663 120 760 112V244z"/>
+<path fill="#ffb35a" d="M335 194Q402 168 456 169C557 167 678 118 760 112Q652 133 582 151Q501 171 443 171Q390 172 335 194z"/>
+<path fill="#4a211a" d="M314 244Q447 198 528 181T760 139V244z"/>
+<path fill="#281719" d="M403 244Q519 172 610 163T760 137V244z"/>
+<path fill="#100f13" d="M593 166l3-17 1-10 4-4-1-5q3-7 7-1l-1 6 6 4 2 12 6 9-9-3-3-9 1 16-4 1-2-13-3 13z"/>
+<path fill="#211317" d="M609 138q9 3 17 0l17 1-18 2-15 1zM600 165l-40 23 51-25z"/>
+<path fill="#171315" d="M0 205Q153 153 319 196T577 221Q649 197 760 185V244H0z"/>
+<rect width="760" height="244" filter="url(#pkGrain)" opacity=".15" style="mix-blend-mode:soft-light"/>
+</svg>
+    <img id="heroImage" alt="" hidden>
+    <div class="hero-copy">
+      <div class="kicker" id="heroLabel">plex-kinopoisk</div>
+      <h2 id="heroTitle">…</h2>
+      <p id="heroMeta"></p>
+      <button id="heroAction" class="primary" hidden></button>
+    </div>
+  </article>
+  <div class="overview-grid">
+    <article class="card">
+      <div class="page-heading">
+<h2 data-i18n="recent">Недавние карточки Plex</h2><button class="link" data-go="logs" data-i18n="toLogs">Журнал ↗</button></div>
+      <div id="recentCards"></div>
+    </article>
+    <article class="card">
+      <div class="page-heading">
+<h2 data-i18n="sources">Источники</h2><button class="link" data-go="sources" data-i18n="allSources">Все ↗</button></div>
+      <div id="sourceSummary"></div>
+    </article>
+  </div>
+  <details class="overview-maintenance">
+    <summary data-i18n="activity">Последние события</summary>
+    <div id="events"></div>
+  </details>
+  <details class="overview-maintenance">
+    <summary><span data-i18n="maintenance">Обслуживание</span> · <span data-i18n="cache">Кэш</span> <span id="cacheCount">—</span></summary>
+    <div>
+<p data-i18n="clearCacheHelp">Очистка кэша не меняет карточки Plex, но следующие обращения будут расходовать квоту API.</p><button id="clearCache" class="quiet" data-i18n="clearCache">Очистить кэш</button></div>
+  </details>
+</section>
+<section data-view="sources" hidden>
+<h1 data-i18n="sources">Источники</h1>
+<p class="lead" data-i18n="sourcesText">КиноПоиск — основной источник. Остальные дополняют карточки.</p>
+<form id="sourcesForm"><div id="sourceCards" class="grid2"></div>
+<article id="proxyCard" class="card">
+<div class="sourcehead">
+<label for="proxy_url" data-i18n="proxy_url">HTTP/HTTPS-прокси</label><span id="proxyBadge" class="badge">Необязательно</span></div>
+<input id="proxy_url" name="proxy_url" type="password" autocomplete="off" placeholder="http://proxy:port">
+<p class="muted" data-i18n="proxyHelp">Необязательно. Пустое поле сохраняет текущую настройку. SOCKS пока не поддерживается.</p><button type="button" class="quiet" data-clear="proxy_url" data-i18n="clearProxy">Удалить прокси</button></article><button class="primary" data-i18n="save">Сохранить изменения</button></form></section>
+<section data-view="settings" hidden>
+<h1 data-i18n="settings">Метаданные</h1>
+<p class="lead" data-i18n="settingsText">Настройте содержание карточек. Изменения применяются при следующем обновлении метаданных в Plex.</p>
+<form id="settingsForm"><div id="settingsFields"></div><button class="primary" data-i18n="save">Сохранить изменения</button></form></section>
+<section data-view="preview" hidden>
+<h1 data-i18n="preview">Проверка поиска</h1>
+<p class="lead" data-i18n="previewText">Найдите фильм или сериал по названию либо введите kp-ID.</p>
+<form id="searchForm" class="search">
+<select id="searchKind" data-i18n-label="kind" aria-label="Media type"><option value="movies" data-i18n="movies">Фильмы</option><option value="shows" data-i18n="shows">Сериалы</option></select>
+<input id="searchTitle" data-i18n-label="filmTitle" required placeholder="Матрица / kp-301" aria-label="Title">
+<input id="searchYear" data-i18n-label="yearLabel" type="number" min="1800" max="2199" placeholder="Год / Year" aria-label="Year"><button class="primary" data-i18n="search">Найти</button></form><div id="searchResults" aria-live="polite"></div>
+<article class="card">
+<h2 data-i18n="manualMapping">Точное сопоставление</h2>
+<p data-i18n="mappingText">Свяжите точное название или внешний ID (imdb://…) с ID КиноПоиска. Для уже распознанной карточки запустите исправление сопоставления в Plex.</p>
+<form id="mappingForm" class="search">
+<input id="mappingHint" required placeholder="imdb://tt0133093" aria-label="Match hint">
+<input id="mappingId" type="number" min="1" required placeholder="301" aria-label="Kinopoisk ID"><button class="primary" data-i18n="save">Сохранить изменения</button></form><div id="mappings"></div></article></section>
+<section data-view="connect" hidden>
+  <h1 data-i18n="connect">Подключение Plex</h1>
+  <div class="connect-grid">
+    <section aria-labelledby="providerAddressesHeading">
+      <h2 id="providerAddressesHeading" data-i18n="providerAddresses">Адреса провайдеров</h2>
+      <div class="card provider-card">
+        <h3 data-i18n="movies">Фильмы</h3>
+        <div class="provider-address">
+          <code id="moviesUrl" data-provider-url="movies"></code>
+          <button class="quiet" data-copy="moviesUrl" data-i18n="copy" data-i18n-label="copyMovies" aria-label="Скопировать адрес для фильмов">Копировать</button>
+        </div>
+      </div>
+      <div class="card provider-card">
+        <h3 data-i18n="shows">Сериалы</h3>
+        <div class="provider-address">
+          <code id="showsUrl" data-provider-url="shows"></code>
+          <button class="quiet" data-copy="showsUrl" data-i18n="copy" data-i18n-label="copyShows" aria-label="Скопировать адрес для сериалов">Копировать</button>
+        </div>
+      </div>
+    </section>
+    <section aria-labelledby="plexSetupHeading">
+      <h2 id="plexSetupHeading" data-i18n="setupInPlex">Настройка в Plex</h2>
+      <ol class="steps">
+        <li>
+<h3 data-i18n="step1">Добавьте поставщиков</h3>
+<p data-i18n="step1Text">В настройках Plex откройте Metadata Agents и добавьте каждый адрес как отдельного поставщика.</p></li>
+        <li>
+<h3 data-i18n="step2">Настройте порядок агентов</h3>
+<p data-i18n="step2Text">Для фильмов выберите Plex Movie основным и добавьте Kinopoisk Movies. Для сериалов выберите Plex Series и добавьте Kinopoisk Shows. Поднимите КиноПоиск по приоритету метаданных или выберите его основным для сопоставления.</p></li>
+        <li>
+<h3 data-i18n="step3">Проверьте тестовую библиотеку</h3>
+<p data-i18n="step3Text">Назначьте новые агенты отдельным тестовым библиотекам. Обновите метаданные и сверьте названия, постеры, сезоны и эпизоды.</p></li>
+      </ol>
+    </section>
+  </div>
+  <section class="connection-network" aria-labelledby="connectionNetworkHeading">
+    <h2 id="connectionNetworkHeading" data-i18n="connectionNetwork">Сеть и доступ</h2>
+    <dl class="connection-details">
+      <div><dt data-i18n="connectionProtocol">Протокол</dt><dd data-connection-protocol>—</dd></div>
+      <div><dt data-i18n="providerAccess">Доступ к API Plex</dt><dd id="connectionIpState">—</dd></div>
+    </dl>
+    <details>
+      <summary data-i18n="providerTroubleshooting">Если Plex не видит провайдер</summary>
+      <p data-i18n="addressNote">Проверьте, что адрес и порт доступны с сервера Plex. Если панель открыта через SSH-туннель, замените localhost на адрес VM. При включённом IP-ограничении проверьте, разрешён ли адрес, с которого приходят запросы Plex.</p>
+    </details>
+    <button class="quiet" data-go="security" data-i18n="securitySettings">Настройки доступа</button>
+  </section>
+</section>
+<section data-view="security" hidden>
+  <h1 data-i18n="security">Доступ и безопасность</h1>
+  <div class="security-grid">
+    <article id="tlsCard" class="card">
+<div class="sourcehead">
+<h2>HTTPS / SSL</h2><span id="tlsBadge" class="badge">—</span></div>
+<p data-i18n="tlsHelp">Вставьте PEM-сертификат (включая цепочку) и соответствующий приватный ключ. После сохранения перезапустите контейнер.</p>
+<p class="tls-warning" data-i18n="tlsWarning">Приватный ключ хранится на сервере и не показывается повторно. При подключении по HTTP он передаётся по сети без шифрования: используйте HTTPS или только доверенную изолированную сеть.</p>
+<form id="tlsForm">
+<label for="tlsCertificate" data-i18n="tlsCertificate">Сертификат PEM / цепочка</label>
+<textarea id="tlsCertificate" rows="8" spellcheck="false" autocomplete="off" placeholder="-----BEGIN CERTIFICATE-----" required></textarea>
+<label for="tlsPrivateKey" data-i18n="tlsPrivateKey">Приватный ключ PEM</label>
+<textarea id="tlsPrivateKey" rows="8" spellcheck="false" autocomplete="off" placeholder="-----BEGIN PRIVATE KEY-----" required></textarea>
+<div class="sourcebuttons"><button class="primary" data-i18n="tlsSave">Сохранить сертификат</button><button type="button" id="tlsClear" class="quiet" hidden data-i18n="tlsClear">Удалить сохранённый сертификат</button></div></form>
+<p id="tlsRestartInfo" class="muted" hidden><span data-i18n="tlsRestart">Сохранено. Перезапустите контейнер; затем откройте HTTPS-адрес и обновите адреса провайдеров в Plex.</span><br><code>docker compose restart kinopoisk</code></p>
+<p class="muted" data-i18n="tlsStorage">Сертификат и ключ лежат в хранилище приложения с правами только для владельца. Они не включаются в API-ответы и журнал.</p></article>
+    <div>
+      <article id="providerIpAllowlistCard" class="card">
+<div class="sourcehead">
+<h2 data-i18n="ipAllowlistTitle">Ограничение доступа к API Plex</h2><span id="providerIpAllowlistBadge" class="badge">—</span></div>
+<p data-i18n="ipAllowlistHelp">Разрешите обращения к маршрутам фильмов и сериалов только с указанных IP-адресов или подсетей. Административная панель и проверка состояния останутся доступными.</p>
+<form id="providerIpAllowlistForm">
+<label for="providerIpAllowlist" data-i18n="ipAllowlistLabel">Разрешённые IP или подсети</label>
+<textarea id="providerIpAllowlist" rows="5" spellcheck="false" autocomplete="off" placeholder="192.168.1.25&#10;192.168.2.0/24"></textarea>
+<p class="muted" data-i18n="ipAllowlistNote">Один адрес или CIDR-подсеть на строку; можно разделять запятой. Пустое поле снимает ограничение. Проверяется адрес, который видит приложение; за reverse proxy укажите адрес прокси.</p><button class="primary" data-i18n="ipAllowlistSave">Сохранить ограничение</button></form></article>
+      <article id="authCard" class="card">
+<div class="sourcehead">
+<h2 data-i18n="authTitle">Защита панели</h2><span id="authBadge" class="badge">—</span></div>
+<form id="authForm">
+<label class="auth-toggle">
+<input id="authEnabled" type="checkbox"><span data-i18n="authToggle">Требовать пароль для входа в панель</span></label>
+<p id="authModeHelp" class="tls-warning" data-i18n="authModeOpen">Сейчас панель открыта без входа. Любой, кто имеет сетевой доступ к этому адресу, может менять настройки. Не открывайте порт в интернет.</p><div id="authCredentials" hidden>
+<label for="authUsername" data-i18n="authUsername">Имя пользователя</label>
+<input id="authUsername" maxlength="128" autocomplete="username">
+<label for="authCurrentPassword" data-i18n="authCurrentPassword">Текущий пароль</label>
+<input id="authCurrentPassword" type="password" autocomplete="current-password">
+<label for="authPassword" data-i18n="authNewPassword">Новый пароль</label>
+<input id="authPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password">
+<label for="authPasswordConfirm" data-i18n="authPasswordConfirm">Повторите пароль</label>
+<input id="authPasswordConfirm" type="password" minlength="12" maxlength="128" autocomplete="new-password">
+<p class="muted" data-i18n="authCredentialsHelp">При первом включении задайте имя и пароль от 12 символов. Перед сохранением пароля включите HTTPS. При смене данных укажите текущий пароль и заполните оба новых поля. Если оставить их пустыми, учётная запись не изменится.</p></div><button class="primary" data-i18n="authSave">Сохранить режим входа</button></form></article>
+    </div>
+  </div>
+</section>
+<section data-view="logs" hidden>
+<h1 data-i18n="logs">Журнал</h1>
+<p class="lead" data-i18n="logsHelp">Последние запросы Plex и административные операции. Тела запросов, параметры, заголовки и ключи не записываются.</p>
+<div class="log-actions">
+<select id="logFilter" data-i18n-label="filter" aria-label="Фильтр"><option value="all" data-i18n="allLogs">Все события</option><option value="errors" data-i18n="errors">Только ошибки</option></select><button id="refreshLogs" class="quiet" data-i18n="refresh">Обновить</button></div>
+<article class="card">
+<h2 data-i18n="requestLog">Запросы к сервису</h2><div id="requestLogs" class="logtable"></div></article>
+<article class="card">
+<h2 data-i18n="sourceLog">События внешних источников</h2><div id="sourceLogs" class="logtable"></div></article></section>
+<section data-view="detail" hidden>
+  <button class="link" id="backDetail" data-i18n="back">← Назад</button>
+  <h1 data-i18n="plexCard">Карточка для Plex</h1>
+  <div id="detail" aria-live="polite"></div>
+</section>
+</div><footer>plex-kinopoisk <span data-i18n="footer">· Независимая интеграция. Не связана с Plex или Яндексом.</span></footer></main>
+</div>
+<script src="/app.js"></script>
 </body></html>

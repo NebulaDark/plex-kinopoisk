@@ -1,4 +1,3 @@
-import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from http.cookies import SimpleCookie
 import json
@@ -13,11 +12,17 @@ import time
 from urllib.parse import parse_qs,urlsplit
 from xml.etree.ElementTree import Element,SubElement,tostring
 from . import __version__
-from .provider import Provider,container,number
+from .provider import Provider,container,number,url
 from .storage import Store
 from .upstream import Sources,SourceError
 
 STATIC=Path(__file__).parent/'static'
+STATIC_ROUTES = {
+    '/': ('index.html', 'text/html; charset=utf-8'),
+    '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
+    '/style.css': ('style.css', 'text/css; charset=utf-8'),
+    '/favicon.ico': ('favicon.ico', 'image/x-icon'),
+}
 
 class AuthError(Exception):
     pass
@@ -37,29 +42,91 @@ class Application:
         self.store=Store(directory);self.sources=Sources(self.store)
         self.providers={kind:Provider(self.store,self.sources,kind) for kind in ['movies','shows']}
         self.sessions={};self.auth_lock=threading.Lock();self.failures={}
-        self.started=time.time();self.tls_enabled=False
+        self.started=time.time();self.tls_enabled=False;self.tls_source='none';self.tls_fingerprint=None
 
-    def login(self,token,ip):
+    def recent_cards(self):
+        """Use only previously served Plex IDs and unexpired cache entries."""
+        conf = self.store.get()
+        if not conf['kp_key']:
+            return []
+        cards, seen = [], set()
+        for entry in self.store.logs(250):
+            if entry['method'] != 'GET' or entry['status'] != 200:
+                continue
+            match = re.fullmatch(
+                r'/providers/(movies|shows)(?:/providers/\1)?/library/metadata/'
+                r'kp-([1-9]\d{0,9})(?:-s\d{1,4}(?:-e\d{1,5})?)?(?:/(?:children|grandchildren|images))?',
+                entry['path'],
+            )
+            if not match:
+                continue
+            kind, kp = match.groups()
+            if kp in seen:
+                continue
+            seen.add(kp)
+            provider = self.providers[kind]
+            try:
+                film = self.sources.cached_film(kp, conf['kp_key'])
+                if not isinstance(film, dict) or not provider.compatible(film):
+                    continue
+                if str(film.get('kinopoiskId') or film.get('filmId')) != kp:
+                    continue
+                card = provider.basic(film, conf['language'])
+                rating = film.get('ratingKinopoisk')
+                cards.append({
+                    'kind': kind, 'ratingKey': provider.key(kp), 'title': card['title'][:240],
+                    'year': card.get('year'), 'thumb': card.get('thumb'), 'art': url(film.get('coverUrl')),
+                    'rating': rating if type(rating) in (float, int) and 0 < rating <= 10 else None,
+                    'genre': next((g['genre'] for g in film.get('genres', [])
+                                   if isinstance(g, dict) and isinstance(g.get('genre'), str)), ''),
+                    'time': entry['time'],
+                })
+            except (SourceError, ValueError, TypeError):
+                continue
+            if len(cards) == 5:
+                break
+        return cards
+
+    def new_session(self):
+        now=time.time()
         with self.auth_lock:
-            now=time.time()
-            self.failures={k:v for k,v in self.failures.items() if v[1]>now-60}
-            count,ts=self.failures.get(ip,(0,now))
-            if count>=10:raise AuthError('rate_limited')
-            if not isinstance(token,str) or not hmac.compare_digest(token,self.store.admin_token):
-                self.failures[ip]=(count+1,ts);raise AuthError('unauthorized')
-            self.failures.pop(ip,None)
-            self.sessions={k:v for k,v in self.sessions.items() if v>now}
-            session=secrets.token_urlsafe(32);self.sessions[session]=now+8*3600
+            self.sessions={key:expiry for key,expiry in self.sessions.items() if expiry>now}
+            session=secrets.token_urlsafe(32)
+            self.sessions[session]=now+8*3600
             return session
 
+    def login(self,username,password,ip):
+        if not self.store.auth_enabled():
+            raise AuthError('auth_disabled')
+        with self.auth_lock:
+            now=time.time()
+            self.failures={key:value for key,value in self.failures.items() if value[1]>now-60}
+            if len(self.failures)>4096:
+                keep=sorted(self.failures.items(),key=lambda item:item[1][1])[-4096:]
+                self.failures=dict(keep)
+            count,started=self.failures.get(ip,(0,now))
+            if count>=10:
+                raise AuthError('rate_limited')
+            self.failures[ip]=(count+1,started)
+        if not self.store.verify_admin_password(username,password):
+            raise AuthError('unauthorized')
+        with self.auth_lock:
+            self.failures.pop(ip,None)
+        return self.new_session()
+
     def authorized(self,headers):
-        token=headers.get('Authorization','').removeprefix('Bearer ')
-        if token and hmac.compare_digest(token,self.store.admin_token):return True
+        if not self.store.auth_enabled():
+            return True
         cookies=SimpleCookie()
         try:cookies.load(headers.get('Cookie',''))
         except Exception:return False
         session=cookies.get('session')
-        with self.auth_lock:return bool(session and self.sessions.get(session.value,0)>time.time())
+        with self.auth_lock:
+            return bool(session and self.sessions.get(session.value,0)>time.time())
+
+    def revoke_sessions(self):
+        with self.auth_lock:
+            self.sessions.clear()
 
 class BoundedThreadingHTTPServer(ThreadingHTTPServer):
     daemon_threads=True
@@ -108,9 +175,9 @@ def handler(app):
             except Exception:logging.exception('request_log_failed')
             if self.command!='HEAD':self.wfile.write(data)
 
-        def body(self):
+        def body(self,max_size=65536):
             n=number(self.headers.get('Content-Length'))
-            if n is None or not 0<n<=65536:raise ValueError('invalid_body_size')
+            if n is None or not 0<n<=max_size:raise ValueError('invalid_body_size')
             if self.headers.get_content_type()!='application/json':raise ValueError('json_required')
             try:value=json.loads(self.rfile.read(n))
             except (ValueError,UnicodeDecodeError):raise ValueError('invalid_json') from None
@@ -144,35 +211,87 @@ def handler(app):
                 if path==duplicate or path.startswith(duplicate+'/'):
                     path='/providers/'+kind+path[len(duplicate):]
                     break
+            if path.startswith('/providers/') and not app.store.provider_ip_allowed(self.client_address[0]):
+                return self.send(403,{'error':'ip_not_allowed'})
             if path=='/health' and self.command in {'GET','HEAD'}:
                 return self.send(200,{'ok':True,'version':__version__})
-            if path in {'/','/app.js','/style.css'} and self.command in {'GET','HEAD'}:
-                name={'/':'index.html','/app.js':'app.js','/style.css':'style.css'}[path]
-                return self.send(200,(STATIC/name).read_bytes(),{'/':'text/html; charset=utf-8','/app.js':'text/javascript; charset=utf-8','/style.css':'text/css; charset=utf-8'}[path])
+            if path in STATIC_ROUTES and self.command in {'GET', 'HEAD'}:
+                name, content_type = STATIC_ROUTES[path]
+                return self.send(200, (STATIC / name).read_bytes(), content_type)
             if path.startswith('/api/'):
                 origin=self.headers.get('Origin')
                 if origin and urlsplit(origin).netloc!=self.headers.get('Host'):raise AuthError('origin_rejected')
+                if path=='/api/auth-state' and self.command=='GET':
+                    state=app.store.auth_state()
+                    if state['configured'] and (not state['enabled'] or app.authorized(self.headers)):
+                        state['username']=app.store.auth_username()
+                    return self.send(200,state)
                 if path=='/api/login' and self.command=='POST':
-                    session=app.login(self.body().get('token'),self.client_address[0])
-                    secure='; Secure' if app.tls_enabled else ''
+                    data=self.body()
+                    session=app.login(data.get('username'),data.get('password'),self.client_address[0])
+                    secure='; Secure' if app.tls_enabled or os.getenv('COOKIE_SECURE','').lower() in {'1','true','yes'} else ''
                     return self.send(200,{'ok':True},headers={'Set-Cookie':'session='+session+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800'+secure})
                 if not app.authorized(self.headers):raise AuthError('unauthorized')
+                if path=='/api/auth' and self.command=='POST':
+                    data=self.body()
+                    enabled=data.get('enabled')
+                    if type(enabled) is not bool:raise ValueError('invalid_auth_enabled')
+                    previous=app.store.auth_enabled()
+                    username=data.get('username')
+                    password=data.get('password')
+                    credentials=bool(username) or bool(password)
+                    if credentials and (not username or not password):
+                        raise ValueError('auth_credentials_required')
+                    if enabled and credentials:
+                        if previous and not app.store.verify_admin_password(app.store.auth_username(),data.get('current_password')):
+                            raise ValueError('current_password_required')
+                        if data.get('password_confirm')!=password:
+                            raise ValueError('auth_password_mismatch')
+                    app.store.configure_auth(enabled,username if enabled and credentials else None,password if enabled and credentials else None)
+                    headers={}
+                    if not enabled:
+                        app.revoke_sessions()
+                        secure='; Secure' if app.tls_enabled or os.getenv('COOKIE_SECURE','').lower() in {'1','true','yes'} else ''
+                        headers['Set-Cookie']='session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'+secure
+                    elif not previous or credentials:
+                        app.revoke_sessions()
+                        session=app.new_session()
+                        secure='; Secure' if app.tls_enabled or os.getenv('COOKIE_SECURE','').lower() in {'1','true','yes'} else ''
+                        headers['Set-Cookie']='session='+session+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800'+secure
+                    state=app.store.auth_state()
+                    if state['configured']:
+                        state['username']=app.store.auth_username()
+                    return self.send(200,state,headers=headers)
                 if path=='/api/logout' and self.command=='POST':
                     cookies=SimpleCookie(self.headers.get('Cookie',''))
                     if cookies.get('session'):
                         with app.auth_lock:app.sessions.pop(cookies['session'].value,None)
-                    secure='; Secure' if app.tls_enabled else ''
+                    secure='; Secure' if app.tls_enabled or os.getenv('COOKIE_SECURE','').lower() in {'1','true','yes'} else ''
                     return self.send(200,{'ok':True},headers={'Set-Cookie':'session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'+secure})
                 if path=='/api/settings':
                     if self.command=='POST':app.store.update(self.body())
                     return self.send(200,app.store.public())
+                if path=='/api/tls' and self.command=='POST':
+                    data=self.body(400*1024)
+                    app.store.save_tls(data.get('certificate'),data.get('private_key'))
+                    app.store.event('service','tls_config_saved')
+                    return self.send(200,{'ok':True,'tls_configured':True,'restart_required':True})
+                if path=='/api/clear-tls' and self.command=='POST':
+                    app.store.clear_tls()
+                    app.store.event('service','tls_config_cleared')
+                    return self.send(200,{'ok':True,'tls_configured':False,'restart_required':True})
                 if path=='/api/clear-secret' and self.command=='POST':
                     app.store.clear_secret(self.body().get('name'));return self.send(200,app.store.public())
                 if path=='/api/status':
                     return self.send(200,{'version':__version__,'uptime':int(time.time()-app.started),
                         'configured':bool(app.store.get()['kp_key']),**app.store.diagnostics(),
-                        'tls':app.tls_enabled,
+                        'tls':app.tls_enabled,'tls_configured':app.tls_enabled or app.store.tls_configured(),
+                        'tls_stored':app.store.tls_configured(),
+                        'tls_source':app.tls_source,
+                        'tls_restart_required':(app.tls_source=='panel' and not app.store.tls_configured()) or (app.store.tls_configured() and (app.tls_source!='panel' or app.tls_fingerprint!=app.store.tls_fingerprint())),
                         'providers':{'movies':'/providers/movies','shows':'/providers/shows'}})
+                if path == '/api/recent' and self.command == 'GET':
+                    return self.send(200, {'items': app.recent_cards()})
                 if path=='/api/logs' and self.command=='GET':
                     limit=number(query.get('limit','100'))
                     if limit is None or not 1<=limit<=200:raise ValueError('invalid_limit')
@@ -237,13 +356,26 @@ def main():
     httpd=BoundedThreadingHTTPServer((os.getenv('HOST','0.0.0.0'),int(os.getenv('PORT','8765'))),handler(app),workers)
     cert=os.getenv('TLS_CERT_FILE','').strip();key=os.getenv('TLS_KEY_FILE','').strip()
     if bool(cert)!=bool(key):raise RuntimeError('TLS_CERT_FILE and TLS_KEY_FILE must be configured together')
-    if cert:
-        context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        context.minimum_version=ssl.TLSVersion.TLSv1_2
+    context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version=ssl.TLSVersion.TLSv1_2
+    if app.store.tls_configured():
+        certificate,private_key=app.store.tls_material()
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix='plex-kinopoisk-tls-') as temp_dir:
+            cert_path=Path(temp_dir)/'fullchain.pem';key_path=Path(temp_dir)/'privkey.pem'
+            Store.atomic(cert_path,certificate);Store.atomic(key_path,private_key)
+            context.load_cert_chain(str(cert_path),str(key_path))
+        app.tls_source='panel'
+        app.tls_fingerprint=app.store.tls_fingerprint()
+    elif cert:
         context.load_cert_chain(cert,key)
+        app.tls_source='environment'
+    else:
+        context=None
+    if context:
         httpd.socket=context.wrap_socket(httpd.socket,server_side=True)
         app.tls_enabled=True
-    logging.info('plex-kinopoisk %s ready over %s; administrator token is in data/admin-token',
+    logging.info('plex-kinopoisk %s ready over %s',
                  __version__,'HTTPS' if app.tls_enabled else 'HTTP')
     httpd.serve_forever()
 
