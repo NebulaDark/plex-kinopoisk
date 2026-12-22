@@ -1,4 +1,16 @@
-# plex-kinopoisk
+<h1 align="center">
+  <img src="docs/assets/logo.svg" width="80" alt=""><br>
+  plex-kinopoisk
+</h1>
+
+<p align="center">
+  <a href="https://github.com/NebulaDark/plex-kinopoisk/releases/tag/v0.3.0"><img src="docs/assets/version.svg" alt="Release v0.3.0"></a>
+  <a href="INSTALL.md#plex"><img src="docs/assets/plex.svg" alt="Plex Media Server 1.43+"></a>
+  <a href="INSTALL.md"><img src="docs/assets/docker.svg" alt="Docker Compose"></a>
+  <a href="docs/panel.md"><img src="docs/assets/languages.svg" alt="UI RU / EN"></a>
+</p>
+
+<p align="center"><strong>Русский</strong> · <a href="README.en.md">English</a></p>
 
 **Русские названия, описания, постеры и рейтинги КиноПоиска в Plex.** Сервис работает в Docker и отвечает Plex Media Server 1.43+ по HTTP или HTTPS. Подключается через **Metadata Agents**. Ему не нужен доступ к видеофайлам или базе Plex.
 
@@ -6,6 +18,10 @@
 
 > [!IMPORTANT]
 > При первом запуске **панель открыта без пароля**. Любой, кому доступен порт, может менять настройки. Начните с `127.0.0.1`. Для доступа по сети [настройте защиту](docs/panel.md#security). При переходе со старой версии ключ администратора больше не действует. Если меняется имя проекта Docker, [сначала перенесите данные](INSTALL.md#переход-с-предыдущего-имени).
+
+![Панель Cinema с последним запросом Plex и состоянием источников](docs/assets/overview-ru.png)
+
+*Панель Cinema с демонстрационными данными. Фильмы и настройки на снимках приведены для примера.*
 
 ## Как это работает
 

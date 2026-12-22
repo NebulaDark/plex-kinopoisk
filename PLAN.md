@@ -1,5 +1,7 @@
 # Состояние проекта и план проверок
 
+**Русский** · [English](PLAN.en.md)
+
 [Главная](README.md) · [Установка](INSTALL.md) · [Последний релиз](https://github.com/NebulaDark/plex-kinopoisk/releases/latest)
 
 ## Что входит в v0.3.0 Cinema
